@@ -262,7 +262,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
   <div class="landing" id="u-landing">
     <div class="icon">🔄</div>
     <h2>Updater</h2>
-    <p class="desc">Drop in your revised files. Each one replaces the existing file with the same name. Files that don't exist yet are added to the correct folder.</p>
+    <p class="desc">Drop in your revised files, or the Revisions ZIP from the Localizer plugin. Each file replaces the existing file with the same name. Files that don't exist yet are added to the correct folder.</p>
     <div class="tipwrap" data-tip="Choose the folder where your updated files should go. It must contain the Statics and/or Animation folder.
 E.g. your project&#x27;s Production folder."><button class="btn primary" onclick="uSelectFolder()">Select Destination Folder</button><span class="tipi" aria-hidden="true">?</span></div>
     <p class="fine">Works in Chrome or Edge only. Your files stay on your computer. When the browser asks for permission to edit files, click Allow.</p>
@@ -287,8 +287,8 @@ E.g. your project&#x27;s Production folder.">📁 Change Folder</button>
     </div>
     <div class="org-body">
       <div class="dropzone" id="u-drop">
-        Drop revised files here &nbsp;·&nbsp;
-        <button class="btn" onclick="document.getElementById('u-input').click()" data-tip="Choose the revised files you want to deliver. You can select more than one. Nothing is saved until you click Apply.">Browse Files</button>
+        Drop revised files or a ZIP here &nbsp;·&nbsp;
+        <button class="btn" onclick="document.getElementById('u-input').click()" data-tip="Choose the revised files you want to deliver, or a ZIP that contains them. You can select more than one. Nothing is saved until you click Apply.">Browse Files</button>
         <input type="file" id="u-input" multiple hidden>
       </div>
       <div class="stats-row" id="u-stats" style="border:none;padding:0 0 10px"></div>
@@ -576,9 +576,10 @@ const LANG_CODES = new Set([
   'ZH-CN','ZH-TW','ZH-HK','ZH','HR','CS','DA','NL-BE','NL','EN','ET',
   'FI','FIL','FR','FR-BE','FR-DZ','FR-CA','DE','KA','EL','GU','HA',
   'HE','HI','HI-TL','HU','IS','ID','IT','JA','KK','KN','KO','LV',
-  'LT','MS','ML','MR','MN','NO','OR','FA','PL','PT','PT-BR','PA',
+  'LT','MS','ML','MR','MN','NE','NO','OR','FA','PL','PT','PT-BR','PA',
   'RO','RU','SR','SI','SK','SL','ES','ES-MX','ES-LA','SW','SV',
-  'TA','TA-TL','TE','TH','TL','TR','UK','UR','VI'
+  'TA','TA-TL','TE','TH','TL','TR','UK','UR','VI',
+  'FR-CH','DE-CH','EN-IE','EN-AUS','EN-NZ','EN-CH','EN-UK' // keep in sync with the plugin
 ]);
 const DGEN_SIZE_CH = new Set(['DGEN-CAR','DGEN-APP-CAR','DGEN-WEB-CAR']);
 const VIDEO_EXT   = new Set(['mp4','mov','avi','mkv','webm','mxf','m4v','wmv','flv','ts','mpg','mpeg','3gp','f4v']);
@@ -622,6 +623,13 @@ function parseParts12(name){
   const p=[...raw]; while(p.length<12)p.push(''); return p.slice(0,12);
 }
 
+// "Null" in a file name means empty (same as the plugin).
+function seg(v){ return v&&v.toLowerCase()!=='null'?v:''; }
+// SC logo files (concept ends in -logo) share the folder of the concept they belong to.
+function folderSub(conceptFull,channel){
+  const c=channel.toUpperCase()==='SC'?conceptFull.replace(/-logo$/i,''):conceptFull;
+  return c.includes('-')?seg(c.slice(c.indexOf('-')+1)):'';
+}
 function parseParts9(filename){
   const lastDot=filename.lastIndexOf('.');
   const base=lastDot!==-1?filename.slice(0,lastDot):filename;
@@ -632,10 +640,10 @@ function parseParts9(filename){
     return{isWiden:true,conceptFull,subConcept,region:'',acqRes:'',lang:'EN',channel:'WIDEN',size:parts[6]||'',slot8:'',version:''};
   }
   if(parts.length<9) return null;
-  const conceptFull=parts[2]||'',region=parts[3]||'',acqRes=parts[4]||'',lang=parts[5]||'';
+  const conceptFull=seg(parts[2]),region=seg(parts[3]),acqRes=seg(parts[4]),lang=parts[5]||'';
   if(!LANG_CODES.has(lang.toUpperCase())) return null;
-  const channel=parts[6]||'',size=parts[7]||'',slot8=parts[8]||'',version=parts[9]||'';
-  const subConcept=conceptFull.includes('-')?conceptFull.slice(conceptFull.indexOf('-')+1):null;
+  const channel=seg(parts[6]),size=seg(parts[7]),slot8=seg(parts[8]),version=parts[9]||'';
+  const subConcept=folderSub(conceptFull,channel);
   return{isWiden:false,conceptFull,subConcept,region,acqRes,lang:lang.toUpperCase(),channel,size,slot8,version};
 }
 function getSubConcept(c){ return c&&c.includes('-')?c.slice(c.indexOf('-')+1):null; }
@@ -659,7 +667,7 @@ function buildBannerPath(p,dgenSizeCounts){
 function buildExpected(parts,type,dgenSizes){
   const concept=parts[2]||'',region=parts[3]||'',acqRes=parts[4]||'';
   const lang=(parts[5]||'').toUpperCase(),channel=parts[6]||'',size=parts[7]||'',slot8=parts[8]||'',version=parts[9]||'';
-  const sub=getSubConcept(concept);
+  const sub=folderSub(concept,channel);
   if(type==='video'){
     const s=['Animation'];
     if(acqRes)s.push(acqRes);if(channel)s.push(channel);if(sub)s.push(sub);
@@ -669,7 +677,7 @@ function buildExpected(parts,type,dgenSizes){
     const s=['Statics'];
     if(acqRes)s.push(acqRes);if(channel)s.push(channel);if(sub)s.push(sub);
     if(region)s.push(region);if(lang)s.push(lang);
-    if(channel==='DV360'&&version)s.push(version);
+    if(channel==='DV360'&&seg(version))s.push(version);
     else if(DGEN_SIZE_CH.has(channel)&&dgenSizes[channel]?.size>1&&size)s.push(size);
     return s.join('/');
   }
@@ -728,7 +736,7 @@ function switchTab(id){
 //  Overwrites revised files in place (filename match anywhere in tree).
 //  Unmatched files are routed with the detected SubConcept position mode.
 // ══════════════════════════════════════════════════
-let uRoot=null,uExisting=[],uIndex=new Map(),uQueue=[],uPlanned=[],uLastWritten=[];
+let uRoot=null,uExisting=[],uIndex=new Map(),uQueue=[],uPlanned=[],uLastWritten=[],uUnread=[];
 let uMode={banner:'Middle',video:'Middle'},uSeen={banner:false,video:false},uBase='';
 const U_MODES=['First','Middle','Last'];
 
@@ -742,7 +750,7 @@ function buildBannerPathMode(p,dgen,mode){
   if(mode==='Middle'&&p.subConcept)s.push(p.subConcept);
   if(p.region)s.push(p.region);if(p.lang)s.push(p.lang);
   if(mode==='Last'&&p.subConcept)s.push(p.subConcept);
-  if(p.channel==='DV360'&&p.version)s.push(p.version);
+  if(p.channel==='DV360'&&seg(p.version))s.push(p.version);
   else if(DGEN_SIZE_CH.has(p.channel)){const cnt=dgen[p.channel];if(cnt&&cnt.size>1&&p.size)s.push(p.size);}
   return s.join('/');
 }
@@ -834,7 +842,48 @@ function uDetectMode(){
 
 function uSetMode(type,v){uMode[type]=v;uSeen[type]=true;uPlan();}
 
-function uAddFiles(list){
+// Reads a ZIP in the browser. Folders inside it are ignored: only the file names matter.
+async function uUnzip(zip){
+  const buf=await zip.arrayBuffer(),dv=new DataView(buf),u8=new Uint8Array(buf);
+  let end=buf.byteLength-22;
+  while(end>=0&&dv.getUint32(end,true)!==0x06054b50)end--;
+  if(end<0)throw new Error('not a readable ZIP');
+  const count=dv.getUint16(end+10,true);let p=dv.getUint32(end+16,true);
+  if(count===0xFFFF||p===0xFFFFFFFF)throw new Error('ZIP is too large, unzip it first');
+  const out=[];
+  for(let i=0;i<count;i++){
+    if(dv.getUint32(p,true)!==0x02014b50)throw new Error('ZIP is damaged');
+    const flags=dv.getUint16(p+8,true),method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),usize=dv.getUint32(p+24,true);
+    const nlen=dv.getUint16(p+28,true),skip=dv.getUint16(p+30,true)+dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+    const path=new TextDecoder().decode(u8.subarray(p+46,p+46+nlen));p+=46+nlen+skip;
+    const name=path.split('/').pop();
+    if(!name||name.startsWith('.')||path.startsWith('__MACOSX/'))continue;
+    if(flags&1)throw new Error('ZIP has a password');
+    const start=off+30+dv.getUint16(off+26,true)+dv.getUint16(off+28,true);
+    let blob=new Blob([u8.subarray(start,start+csize)]);
+    if(method===8)blob=await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+    else if(method!==0)throw new Error('ZIP format is not supported, unzip it first');
+    if(blob.size!==usize)throw new Error('ZIP is damaged');
+    out.push(new File([blob],name));
+  }
+  return out;
+}
+
+async function uAddFiles(input){
+  const list=[];
+  for(const f of Array.from(input)){
+    if(!/\.zip$/i.test(f.name)){list.push(f);continue;}
+    uSetStatus(`Reading ${f.name}…`);
+    try{
+      const files=await uUnzip(f),n={};
+      files.forEach(x=>{const k=x.name.toLowerCase();n[k]=(n[k]||0)+1;});
+      files.forEach(x=>{
+        if(n[x.name.toLowerCase()]>1)uUnread.push({file:x,status:'skip',reason:'appears more than once in the ZIP'});
+        else list.push(x);
+      });
+      uSetStatus(`${files.length} file(s) read from ${f.name}.`);
+    }catch(err){console.warn(err);uUnread.push({file:f,status:'skip',reason:err.message||'could not read ZIP'});uSetStatus('');}
+  }
   for(const file of list){
     const i=uQueue.findIndex(q=>q.name===file.name);
     if(i!==-1)uQueue[i]=file;else uQueue.push(file);
@@ -842,7 +891,7 @@ function uAddFiles(list){
   uPlan();
 }
 
-function uClear(){uQueue=[];uLastWritten=[];uPlan();uSetStatus('');}
+function uClear(){uQueue=[];uUnread=[];uLastWritten=[];uPlan();uSetStatus('');}
 
 function uPlan(){
   const dgen=uDgenCounts(uQueue.map(f=>f.name));
@@ -857,7 +906,7 @@ function uPlan(){
     if(videoNeedsVersion(p,t))return{file,status:'skip',reason:'version missing in file name (required for video)'};
     const path=t==='video'?buildVideoPathMode(p,uMode.video):buildBannerPathMode(p,dgen,uMode.banner);
     return{file,status:'new',path:uBase?`${uBase}/${path}`:path};
-  });
+  }).concat(uUnread);
   uRender();
 }
 
@@ -1007,7 +1056,7 @@ async function uApply(){
   }
   const msg=failed?`✅ ${done-failed} written · ⚠️ ${failed} failed`:`✅ ${done} file(s) written.`;
   uLastWritten=written;
-  uQueue=[];
+  uQueue=[];uUnread=[];
   await uRescan();
   uSetStatus(msg);
 }
@@ -1019,7 +1068,7 @@ function uSetStatus(m){document.getElementById('u-status').textContent=m;}
   ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over');}));
   ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over');}));
   dz.addEventListener('drop',e=>uAddFiles(e.dataTransfer.files));
-  document.getElementById('u-input').addEventListener('change',e=>{uAddFiles(e.target.files);e.target.value='';});
+  document.getElementById('u-input').addEventListener('change',e=>{uAddFiles(Array.from(e.target.files));e.target.value='';});
   // stray drops outside the zone shouldn't navigate the page away
   window.addEventListener('dragover',e=>e.preventDefault());
   window.addEventListener('drop',e=>e.preventDefault());
