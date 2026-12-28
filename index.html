@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -33,6 +32,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
 
 .toolbar{padding:8px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px;flex-shrink:0;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:4px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-family:'DM Mono',monospace;font-size:10px;cursor:pointer;transition:all .12s;white-space:nowrap}
+.btn[hidden]{display:none}
 .btn:hover{border-color:var(--accent);color:var(--accent)}
 .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:500}
 .btn.primary:hover{background:#0d8de0}
@@ -169,6 +169,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
 .tnode.tfile-miss    .tl{color:var(--bad);opacity:.6}
 .tnode.tfile-extra   .tl{color:var(--warn)}
 .tnode.twiden        .tl{color:var(--accent2);opacity:.7}
+.leg .diff-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
 .dot-ok   {background:var(--good)}
 .dot-bad  {background:var(--bad)}
 .dot-warn {background:var(--warn)}
@@ -264,10 +265,12 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
   <div class="landing" id="u-landing">
     <div class="icon">🔄</div>
     <h2>Updater</h2>
-    <p class="desc">Drop in your revised files, or the Revisions ZIP from the Localizer plugin. Each file replaces the existing file with the same name. Files that don't exist yet are added to the correct folder.</p>
+    <p class="desc">Drop in your new or revised files, or the Update ZIP from the Localizer plugin. Each file replaces the existing file with the same name. Files that don't exist yet are added to the correct folder.</p>
     <div class="tipwrap" data-tip="Choose the folder where your updated files should go. It must contain the Statics and/or Animation folder.
 E.g. your project&#x27;s Production folder."><button class="btn primary" onclick="uSelectFolder()">Select Destination Folder</button><span class="tipi" aria-hidden="true">?</span></div>
     <p class="fine">Works in Chrome or Edge only. Your files stay on your computer. When the browser asks for permission to edit files, click Allow.</p>
+    <button class="btn" id="u-last" style="font-size:12px;padding:9px 16px" onclick="uOpenLast()" hidden></button>
+    <p class="fine" id="u-lastmsg" role="status" style="color:var(--bad)"></p>
   </div>
   <div id="u-app" style="display:none;flex:1;flex-direction:column;overflow:hidden;min-height:0">
     <div class="toolbar">
@@ -289,8 +292,8 @@ E.g. your project&#x27;s Production folder.">📁 Change Folder</button>
     </div>
     <div class="org-body">
       <div class="dropzone" id="u-drop">
-        Drop revised files or a ZIP here &nbsp;·&nbsp;
-        <button class="btn" onclick="document.getElementById('u-input').click()" data-tip="Choose the revised files you want to deliver, or a ZIP that contains them. You can select more than one. Nothing is saved until you click Apply.">Browse Files</button>
+        Drop files or a ZIP here &nbsp;·&nbsp;
+        <button class="btn" onclick="document.getElementById('u-input').click()" data-tip="Choose the new or revised files, or a ZIP that contains them. You can select more than one. Nothing is saved until you click Apply.">Browse Files</button>
         <input type="file" id="u-input" multiple hidden>
       </div>
       <div class="stats-row" id="u-stats" style="border:none;padding:0 0 10px"></div>
@@ -486,19 +489,31 @@ Opens the folder picker again, so you can choose the same folder or a different 
     <div class="icon">📂</div>
     <h2>Folder Structure QA</h2>
     <p class="desc">Compare your current folders with the expected structure, side by side, to find missing or misplaced files.</p>
-    <p class="fine">Checks the Middle (default) SubConcept position only. Folders organized as First or Last will show as unexpected.</p>
-    <div class="tipwrap" data-tip="Choose the folder that directly contains the Statics and/or Animation folder. A folder above or below it will show false errors. This tab only reads your files and never changes them.
+    <p class="fine">The SubConcept position (First, Middle, or Last) is detected from your folders. You can change it after the scan.</p>
+    <div class="tipwrap" data-tip="Choose the folder that directly contains the Statics and/or Animation folder. This tab only reads your files and never changes them.
 E.g. your project&#x27;s Production folder."><button class="btn primary" onclick="sSelectFolder()">Select Production Folder</button><span class="tipi" aria-hidden="true">?</span></div>
     <p class="fine">Works in Chrome or Edge only. Your files stay on your computer.</p>
   </div>
   <div id="s-app" style="display:none;flex:1;flex-direction:column;overflow:hidden;min-height:0">
     <div class="toolbar">
-      <button class="btn primary" onclick="sSelectFolder()" data-tip="Choose the folder that directly contains the Statics and/or Animation folder. A folder above or below it will show false errors. This tab only reads your files and never changes them.
+      <button class="btn primary" onclick="sSelectFolder()" data-tip="Choose the folder that directly contains the Statics and/or Animation folder. This tab only reads your files and never changes them.
 E.g. your project&#x27;s Production folder.
 Opens the folder picker again, so you can choose the same folder or a different one.">📁 Change / Rescan</button>
       <span id="s-rootname" style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted)"></span>
       <div class="stats-row" id="s-stats" style="border:none;padding:0;margin-left:4px"></div>
+      <span class="u-modes" style="margin-left:auto;color:var(--muted)">SubConcept position:</span>
+      <span class="u-modes"><b>Statics</b>
+        <select class="u-select" id="s-mode-banner" aria-label="Statics SubConcept position" onchange="sSetMode('banner',this.value)">
+          <option>First</option><option selected>Middle</option><option>Last</option>
+        </select>
+        <span id="s-detect-banner" class="spill info"></span></span>
+      <span class="u-modes"><b>Animation</b>
+        <select class="u-select" id="s-mode-video" aria-label="Animation SubConcept position" onchange="sSetMode('video',this.value)">
+          <option>First</option><option selected>Middle</option><option>Last</option>
+        </select>
+        <span id="s-detect-video" class="spill info"></span></span>
     </div>
+    <div id="s-notes" style="flex-shrink:0;max-height:32vh;overflow-y:auto;padding:0 12px"></div>
     <div class="struct-layout">
       <div class="s-pane">
         <div class="s-header"><span class="lbl-expected">✦ Expected</span></div>
@@ -513,7 +528,7 @@ Opens the folder picker again, so you can choose the same folder or a different 
       <span class="leg"><span class="diff-dot dot-ok"></span>correct</span>
       <span class="leg"><span class="diff-dot dot-bad"></span>missing</span>
       <span class="leg"><span class="diff-dot dot-warn"></span>unexpected</span>
-      <span class="leg"><span class="diff-dot dot-muted"></span>WIDEN (excluded)</span>
+      <span class="leg"><span class="diff-dot dot-muted"></span>not checked / WIDEN</span>
     </div>
   </div>
 </div>
@@ -666,25 +681,6 @@ function buildBannerPath(p,dgenSizeCounts){
   return s.join('/');
 }
 
-function buildExpected(parts,type,dgenSizes){
-  const concept=parts[2]||'',region=parts[3]||'',acqRes=parts[4]||'';
-  const lang=(parts[5]||'').toUpperCase(),channel=parts[6]||'',size=parts[7]||'',slot8=parts[8]||'',version=parts[9]||'';
-  const sub=folderSub(concept,channel);
-  if(type==='video'){
-    const s=['Animation'];
-    if(acqRes)s.push(acqRes);if(channel)s.push(channel);if(sub)s.push(sub);
-    if(region)s.push(region);if(lang)s.push(lang);if(version)s.push(version);if(slot8)s.push(slot8);
-    return s.join('/');
-  } else {
-    const s=['Statics'];
-    if(acqRes)s.push(acqRes);if(channel)s.push(channel);if(sub)s.push(sub);
-    if(region)s.push(region);if(lang)s.push(lang);
-    if(channel==='DV360'&&seg(version))s.push(version);
-    else if(DGEN_SIZE_CH.has(channel)&&dgenSizes[channel]?.size>1&&size)s.push(size);
-    return s.join('/');
-  }
-}
-
 function validateWiden(name){
   const parts=parseParts12(name).slice(0,8); const issues={};
   const p=i=>(parts[i]||'').trim();
@@ -723,8 +719,12 @@ function validateStandard(parts,type){
 }
 
 // Mac and Windows treat "Acq" and "acq" as the same file, so compare paths ignoring case.
+// 이 이름의 폴더 안은 무시 (Updater · Organizer · Folder QA). File Name QA와 Renamer는 그대로 다 봄.
+const IGNORE_DIR=/^(_old|_?archive)$/i;
+const inIgnored=f=>f.relPath.split('/').some(s=>IGNORE_DIR.test(s));
 function samePathKey(p){ return p.normalize('NFC').toLowerCase(); }
-function escHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+// 파일/폴더 이름을 화면에 넣을 땐 항상 이걸 거칠 것 — 이름에 든 HTML이 실행되지 않게.
+function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 function getExt(name){ const d=name.lastIndexOf('.'); return d!==-1?name.slice(d):''; }
 
 function switchTab(id){
@@ -741,6 +741,8 @@ function switchTab(id){
 let uRoot=null,uExisting=[],uIndex=new Map(),uQueue=[],uPlanned=[],uLastWritten=[],uUnread=[];
 let uMode={banner:'Middle',video:'Middle'},uSeen={banner:false,video:false},uBase='';
 const U_MODES=['First','Middle','Last'];
+let uIgnored=0,uFailed=[],uAltNote=[],uWrong=''; // uWrong: 'inside' = Statics/Animation 안쪽을 고름, 'none' = 둘 다 없음
+const stemKey=n=>n.slice(0,n.length-getExt(n).length).toLowerCase();
 
 // Same as buildBannerPath, plus SubConcept position (First / Middle / Last).
 // Middle === existing buildBannerPath behavior. WIDEN path fixed in all modes.
@@ -773,9 +775,10 @@ function buildVideoPathMode(p,mode,withVersion=true){
 }
 const videoNeedsVersion=(p,type)=>type==='video'&&!p.isWiden&&!p.version;
 
-function uDgenCounts(extraNames){
+const uDgenCounts=extraNames=>dgenCounts([...uExisting.map(f=>f.name),...extraNames]);
+function dgenCounts(names){
   const c={};
-  [...uExisting.map(f=>f.name),...extraNames].forEach(n=>{
+  names.forEach(n=>{
     if(fileType(n)!=='banner')return;
     const p=parseParts9(n);
     if(p&&!p.isWiden&&DGEN_SIZE_CH.has(p.channel)){if(!c[p.channel])c[p.channel]=new Set();c[p.channel].add(p.size);}
@@ -785,34 +788,90 @@ function uDgenCounts(extraNames){
 
 async function uSelectFolder(){
   if(!window.showDirectoryPicker){alert('Chrome/Edge required');return;}
-  try{uRoot=await window.showDirectoryPicker({mode:'readwrite'});}catch{return;}
+  let h;try{h=await window.showDirectoryPicker({mode:'readwrite'});}catch{return;}
+  await uOpenRoot(h);
+}
+async function uOpenRoot(h){
+  uRoot=h;uFailed=[];uAltNote=[];uLastWritten=[];
   document.getElementById('u-landing').style.display='none';
   document.getElementById('u-app').style.display='flex';
   document.getElementById('u-rootname').textContent=uRoot.name;
   await uRescan();
+  const job=uJobLabel();
+  document.getElementById('u-rootname').textContent=uRoot.name+(job?` · ${job}`:'');
+  if(uWrong!=='inside')uLastStore({handle:uRoot,name:uRoot.name,job,time:Date.now()});
 }
+
+// ── LAST FOLDER ── 이 브라우저(IndexedDB)에만 저장. 자동으로 열지 않고 버튼으로만 —
+// 폴더 이름이 전부 "Production"이라, 구분되게 파일 이름에서 Job#와 Concept을 같이 저장.
+function uJobLabel(){
+  const n={};
+  uExisting.forEach(f=>{const p=f.name.split('_');if(/^\d{3}$/.test(p[0])&&/^\d+$/.test(p[1]||'')){const k=`${p[0]}_${p[1]} ${(p[2]||'').split('-')[0]}`.trim();n[k]=(n[k]||0)+1;}});
+  return Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||'';
+}
+function uLastStore(val){ // val 없으면 읽기, null이면 삭제
+  return new Promise(res=>{
+    try{
+      const q=indexedDB.open('localizer-updater',1);
+      q.onupgradeneeded=()=>q.result.createObjectStore('kv');
+      q.onerror=()=>res(null);
+      q.onsuccess=()=>{
+        const tx=q.result.transaction('kv',val===undefined?'readonly':'readwrite'),st=tx.objectStore('kv');
+        const g=val===undefined?st.get('last'):val===null?st.delete('last'):st.put(val,'last');
+        tx.oncomplete=()=>{q.result.close();res(g.result||null);};
+        tx.onerror=tx.onabort=()=>{q.result.close();res(null);};
+      };
+    }catch{res(null);}
+  });
+}
+async function uShowLast(){
+  const last=window.showDirectoryPicker?await uLastStore():null,b=document.getElementById('u-last');
+  b.hidden=!last;
+  if(last)b.textContent=`↩ Open last folder: ${last.name}${last.job?` · ${last.job}`:''} (${new Date(last.time).toLocaleDateString('en-US',{month:'short',day:'numeric'})})`;
+}
+async function uOpenLast(){
+  const last=await uLastStore(),msg=document.getElementById('u-lastmsg');msg.textContent='';
+  if(!last)return;
+  try{
+    if(await last.handle.requestPermission({mode:'readwrite'})!=='granted'){msg.textContent='Permission was not given. Click the button again and choose Allow.';return;}
+    await last.handle.entries().next(); // 폴더가 아직 있는지 확인
+  }catch(err){
+    console.warn(err);
+    if(err.name==='NotFoundError'){await uLastStore(null);uShowLast();}
+    msg.textContent='Could not open that folder. It may have been moved or renamed. Use Select Destination Folder instead.';return;
+  }
+  await uOpenRoot(last.handle);
+}
+uShowLast();
 
 async function uRescan(){
   if(!uRoot)return;
   uSetStatus('Scanning root…');
-  uExisting=await collectFiles(uRoot);
+  const all=await collectFiles(uRoot);
+  uExisting=all.filter(f=>!inIgnored(f));
+  uIgnored=all.length-uExisting.length;
   uIndex=new Map();
   uExisting.forEach(f=>{const k=f.name.toLowerCase();if(!uIndex.has(k))uIndex.set(k,[]);uIndex.get(k).push(f);});
   uDetectMode();
   uPlan();
-  uSetStatus(`${uExisting.length} existing file(s) indexed.`);
+  uSetStatus(`${uExisting.length} existing file(s) indexed.`+(uIgnored?` ${uIgnored} in _OLD / Archive ignored.`:''));
 }
 
 // Scan existing banners with a SubConcept and see which mode reproduces their actual path.
 // Also find the base prefix above Statics/Animation (in case root is one level up).
-function uDetectMode(){
-  const dgen=uDgenCounts([]);
+// Updater와 Folder QA가 같이 씀.
+function detectLayout(files,rootName){
+  const dgen=dgenCounts(files.map(f=>f.name));
   const zero=()=>({First:0,Middle:0,Last:0});
-  const tally={banner:zero(),video:zero()},bases={};
-  uExisting.forEach(f=>{
+  const tally={banner:zero(),video:zero()},bases={};let innerHit=false;const rootInside=/^(statics|animation)$/i.test(rootName);
+  files.forEach(f=>{
     const segs=f.relPath?f.relPath.split('/'):[];
     const i=segs.findIndex(s=>s==='Statics'||s==='Animation');
-    if(i===-1)return;
+    if(i===-1){ // 지금 경로가 정답 경로의 뒷부분과 같으면 = Statics/Animation 안쪽 폴더를 고른 것
+      const q=f.relPath&&parseParts9(f.name);
+      if(q&&U_MODES.some(m=>(f.type==='video'?buildVideoPathMode(q,m):buildBannerPathMode(q,dgen,m)).endsWith('/'+f.relPath)))innerHit=true;
+      return;
+    }
     const base=segs.slice(0,i).join('/');bases[base]=(bases[base]||0)+1;
     const p=parseParts9(f.name);
     if(!p||p.isWiden||!p.subConcept)return;
@@ -825,19 +884,28 @@ function uDetectMode(){
     });
   });
   const baseKeys=Object.keys(bases);
-  uBase=baseKeys.length?baseKeys.sort((a,b)=>bases[b]-bases[a])[0]:'';
-  const hits={};
+  const wrong=rootInside||(!baseKeys.length&&innerHit)?'inside':files.length&&!baseKeys.length?'none':'';
+  const base=baseKeys.length?baseKeys.sort((a,b)=>bases[b]-bases[a])[0]:'';
+  const hits={},mode={};
   ['banner','video'].forEach(t=>{
     hits[t]=U_MODES.filter(m=>tally[t][m]>0).sort((a,b)=>tally[t][b]-tally[t][a]);
-    uSeen[t]=hits[t].length>0;
   });
+  // Nothing to learn from: start from the other type's position, else Middle.
+  mode.banner=hits.banner[0]||hits.video[0]||'Middle';
+  mode.video=hits.video[0]||hits.banner[0]||'Middle';
+  return{tally,hits,mode,base,wrong};
+}
+function showDetect(lbl,hits,tally){
+  if(!hits.length){lbl.className='spill info';lbl.textContent='no examples in folder';}
+  else if(hits.length>1){lbl.className='spill warn';lbl.textContent='⚠ mixed: '+hits.map(m=>`${m} ${tally[m]}`).join(' · ');}
+  else{lbl.className='spill ok';lbl.textContent=`✓ auto-detected (${tally[hits[0]]})`;}
+}
+function uDetectMode(){
+  const d=detectLayout(uExisting,uRoot.name);
+  uWrong=d.wrong;uBase=d.base;
   ['banner','video'].forEach(t=>{
-    const other=t==='banner'?'video':'banner',lbl=document.getElementById(`u-detect-${t}`);
-    // Nothing to learn from: start from the other type's position, else Middle.
-    uMode[t]=hits[t][0]||hits[other][0]||'Middle';
-    if(!hits[t].length){lbl.className='spill info';lbl.textContent='no examples in folder';}
-    else if(hits[t].length>1){lbl.className='spill warn';lbl.textContent='⚠ mixed: '+hits[t].map(m=>`${m} ${tally[t][m]}`).join(' · ');}
-    else{lbl.className='spill ok';lbl.textContent=`✓ auto-detected (${tally[t][uMode[t]]})`;}
+    uMode[t]=d.mode[t];uSeen[t]=d.hits[t].length>0;
+    showDetect(document.getElementById(`u-detect-${t}`),d.hits[t],d.tally[t]);
     document.getElementById(`u-mode-${t}`).value=uMode[t];
   });
 }
@@ -893,7 +961,7 @@ async function uAddFiles(input){
   uPlan();
 }
 
-function uClear(){uQueue=[];uUnread=[];uLastWritten=[];uPlan();uSetStatus('');}
+function uClear(){uQueue=[];uUnread=[];uLastWritten=[];uFailed=[];uAltNote=[];uPlan();uSetStatus('');}
 
 function uPlan(){
   const dgen=uDgenCounts(uQueue.map(f=>f.name));
@@ -903,12 +971,20 @@ function uPlan(){
     const matches=uIndex.get(file.name.toLowerCase())||[];
     if(matches.length===1)return{file,status:'overwrite',target:matches[0],path:matches[0].relPath};
     if(matches.length>1)return{file,status:'conflict',reason:`${matches.length} copies: `+matches.map(m=>m.relPath||'(root)').join(' | ')};
+    if(uWrong==='inside')return{file,status:'skip',reason:'wrong folder selected'};
     const p=parseParts9(file.name);
     if(!p)return{file,status:'skip',reason:'name could not be parsed'};
     if(videoNeedsVersion(p,t))return{file,status:'skip',reason:'version missing in file name (required for video)'};
     const path=t==='video'?buildVideoPathMode(p,uMode.video):buildBannerPathMode(p,dgen,uMode.banner);
     return{file,status:'new',path:uBase?`${uBase}/${path}`:path};
   }).concat(uUnread);
+  // 같은 이름인데 확장자만 다른 이미지(png ↔ jpg)가 이미 있으면 표시. 지우지는 않음.
+  const stems=new Map();
+  uExisting.filter(f=>isImg(f.name)).forEach(f=>{const k=stemKey(f.name);if(!stems.has(k))stems.set(k,[]);stems.get(k).push(f);});
+  uPlanned.forEach(x=>{
+    if((x.status==='overwrite'||x.status==='new')&&isImg(x.file.name))
+      x.alt=(stems.get(stemKey(x.file.name))||[]).filter(f=>f.name.toLowerCase()!==x.file.name.toLowerCase());
+  });
   uRender();
 }
 
@@ -922,6 +998,13 @@ function uRender(){
     (cf.length?`<span class="spill bad">conflict ${cf.length}</span>`:'')+
     (sk.length?`<span class="spill info">skip ${sk.length}</span>`:''):'';
   let html='';
+  if(uWrong==='inside')html+=`<div class="u-note"><strong>⚠️ Wrong folder: "${escHtml(uRoot.name)}" is inside Statics or Animation</strong>Click Change Folder and choose the folder that contains Statics and/or Animation, e.g. Production. Until then, only files that already exist can be replaced.</div>`;
+  else if(uWrong==='none')html+=`<div class="u-note"><strong>⚠️ There is no Statics or Animation folder in "${escHtml(uRoot.name)}"</strong>Check that this is the right folder. New files will create one here.</div>`;
+  if(uFailed.length)html+=`<div class="u-note"><strong>⚠️ ${uFailed.length} file(s) could not be saved:</strong>${uFailed.map(f=>`<div>${escHtml(f.name)} — ${escHtml(f.reason)}</div>`).join('')}They are still in the list. Click Apply to try again.</div>`;
+  const alts=[...ow,...nw].filter(x=>x.alt&&x.alt.length).map(x=>({name:x.file.name,old:x.alt.map(f=>(f.relPath?f.relPath+'/':'')+f.name)}));
+  const altHtml=(list,title)=>list.length?`<div class="u-note"><strong>⚠️ ${list.length} ${title}</strong>${list.map(a=>`<div style="margin-top:4px;word-break:break-all">${escHtml(a.name)}${a.old.map(o=>`<br>→ also there: ${escHtml(o)}`).join('')}</div>`).join('')}</div>`:'';
+  html+=altHtml(alts,'file(s) already exist in another format. Both versions will stay in the folder. If the new one replaces the old one, delete the old one yourself.');
+  if(!alts.length)html+=altHtml(uAltNote,'saved file(s) still have an old version in another format. Delete the old one if you no longer need it.');
   [['banner','Statics'],['video','Animation']].forEach(([t,folder])=>{
     if(!uSeen[t]&&nw.some(x=>fileType(x.file.name)===t))
       html+=`<div class="u-note"><strong>⚠️ Check where the new ${folder} files will go</strong>This folder has no ${folder} files to copy the SubConcept position from, so it is set to ${uMode[t]}. If that is wrong, change it at the top right.</div>`;
@@ -931,14 +1014,16 @@ function uRender(){
       `<div class="leg" style="margin:-2px 0 6px;gap:10px"><span style="color:var(--warn)">↻ overwrite</span><span style="color:var(--good)">+ new</span><span>unchanged folders collapsed</span></div>`+
       `<div class="tree u-tree">${uRenderFullTree(ow,nw)}</div>`;
   }
-  if(cf.length)html+=`<div class="u-note"><strong>⚠️ ${cf.length} file(s) exist in more than one place — skipped:</strong>${cf.map(x=>`<div>${x.file.name} — ${x.reason}</div>`).join('')}</div>`;
-  if(sk.length)html+=`<div class="u-note"><strong>${sk.length} file(s) skipped:</strong>${sk.map(x=>`<div>${x.file.name} — ${x.reason}</div>`).join('')}</div>`;
+  if(cf.length)html+=`<div class="u-note"><strong>⚠️ ${cf.length} file(s) exist in more than one place — skipped:</strong>${cf.map(x=>`<div>${escHtml(x.file.name)} — ${escHtml(x.reason)}</div>`).join('')}</div>`;
+  if(sk.length)html+=`<div class="u-note"><strong>${sk.length} file(s) skipped:</strong>${sk.map(x=>`<div>${escHtml(x.file.name)} — ${escHtml(x.reason)}</div>`).join('')}</div>`;
   // PM summary: preview of planned files, or what was actually written after Apply
-  const sumItems=(ow.length||nw.length)
+  // 실패한 파일이 목록에 남아있는 동안엔 "지금까지 저장된 것"을 보여줌
+  const preview=(ow.length||nw.length)&&!uFailed.length;
+  const sumItems=preview
     ?[...ow,...nw].map(x=>({name:x.file.name,status:x.status}))
     :uLastWritten;
   if(sumItems.length){
-    const tag=(ow.length||nw.length)?'preview — before apply':'written';
+    const tag=preview?'preview — before apply':uFailed.length?'written so far — failed files not included':'written';
     const txt=uSummary(sumItems).replace(/&/g,'&amp;').replace(/</g,'&lt;');
     html+=`<div class="section-title" style="margin-top:4px">PM Summary <span>${tag}</span></div>`+
       `<textarea id="u-sum" class="u-sum" readonly>${txt}</textarea>`+
@@ -1044,7 +1129,7 @@ async function uApply(){
   const todo=uPlanned.filter(x=>x.status==='overwrite'||x.status==='new');
   if(!todo.length)return;
   const btn=document.getElementById('u-apply');btn.disabled=true;
-  let done=0,failed=0;const written=[];
+  let done=0;const written=[],failed=[],alts=[];
   for(const x of todo){
     try{
       const buf=await x.file.arrayBuffer();
@@ -1053,12 +1138,17 @@ async function uApply(){
       else{const dir=await ensureFolder(uRoot,x.path);fh=await dir.getFileHandle(x.file.name,{create:true});}
       const w=await fh.createWritable();await w.write(buf);await w.close();
       written.push({name:x.file.name,status:x.status});
-    }catch(err){console.warn('Update failed:',x.file.name,err);failed++;}
+      if(x.alt&&x.alt.length)alts.push({name:x.file.name,old:x.alt.map(f=>(f.relPath?f.relPath+'/':'')+f.name)});
+    }catch(err){console.warn('Update failed:',x.file.name,err);failed.push({file:x.file,name:x.file.name,reason:err.message||'unknown error'});}
     done++;uSetStatus(`Writing… ${done}/${todo.length}`);
   }
-  const msg=failed?`✅ ${done-failed} written · ⚠️ ${failed} failed`:`✅ ${done} file(s) written.`;
-  uLastWritten=written;
-  uQueue=[];uUnread=[];
+  const msg=failed.length?`⚠️ ${failed.length} failed · ${written.length} written. See the list above.`:`✅ ${done} file(s) written.`;
+  // 재시도면 앞에서 성공한 것까지 합쳐서 PM Summary에 남김
+  const retry=uFailed.length>0;
+  uLastWritten=retry?[...uLastWritten,...written]:written;
+  uAltNote=retry?[...uAltNote,...alts]:alts;
+  uFailed=failed;
+  uQueue=failed.map(f=>f.file);uUnread=[]; // 실패한 파일은 남겨서 다시 Apply 가능
   await uRescan();
   uSetStatus(msg);
 }
@@ -1094,8 +1184,9 @@ async function orgSelectFolder(){
 
 async function orgScan(){
   setOrgStatus('Scanning folder…');showProgress(0);
-  const allFiles=await collectFiles(rootDirHandle);
-  if(!allFiles.length){setOrgStatus('No supported files found.');hideProgress();return;}
+  const found=await collectFiles(rootDirHandle);
+  const allFiles=found.filter(f=>!inIgnored(f)),ignored=found.length-allFiles.length;
+  if(!allFiles.length){plannedMoves=[];document.getElementById('applyBtn').disabled=true;setOrgStatus('No supported files found.'+(ignored?` ${ignored} in _OLD / Archive ignored.`:''));hideProgress();return;}
   const dgenSizeCounts={};
   allFiles.filter(f=>f.type==='banner').forEach(f=>{
     const p=parseParts9(f.name);
@@ -1132,18 +1223,18 @@ async function orgScan(){
   if(bm.length){bs.style.display='block';document.getElementById('bannerCount').textContent=bm.length+' files';document.getElementById('bannerTree').innerHTML=renderOrgTree(bm);}
   else bs.style.display='none';
   const ub=document.getElementById('uncatBox');
-  if(uncategorized.length){ub.style.display='block';ub.innerHTML=`<strong>⚠️ ${uncategorized.length} file(s) couldn't be parsed — will stay in place:</strong>`+uncategorized.map(n=>`<div>${n}</div>`).join('');}
+  if(uncategorized.length){ub.style.display='block';ub.innerHTML=`<strong>⚠️ ${uncategorized.length} file(s) couldn't be parsed — will stay in place:</strong>`+uncategorized.map(n=>`<div>${escHtml(n)}</div>`).join('');}
   else ub.style.display='none';
   document.getElementById('orgSummary').textContent=`🎬 ${vm.length} video(s)  ·  🖼 ${bm.length} banner(s)  ·  ⚠️ ${uncategorized.length+dupeSet.size} skipped`;
   document.getElementById('applyBtn').disabled=plannedMoves.length===0;
-  setOrgStatus(`Found ${allFiles.length} file(s). Review above, then apply.`);
+  setOrgStatus(`Found ${allFiles.length} file(s). Review above, then apply.`+(ignored?` ${ignored} in _OLD / Archive ignored.`:''));
 }
 
 function renderOrgTree(moves){
   const tree={};
   moves.forEach(m=>{const parts=m.destPath.split('/');let node=tree;parts.forEach(p=>{if(!node[p])node[p]={};node=node[p];});if(!node.__files__)node.__files__=[];node.__files__.push(m.fileName);});
   let html='';
-  function walk(node,depth){const pad=depth*16;for(const key of Object.keys(node).sort()){if(key==='__files__'){node[key].sort().forEach(f=>{html+=`<div class="file"><span style="padding-left:${pad}px">📄 ${f}</span></div>`;});}else{html+=`<div class="folder"><span style="padding-left:${pad}px">📂 ${key}</span></div>`;walk(node[key],depth+1);}}}
+  function walk(node,depth){const pad=depth*16;for(const key of Object.keys(node).sort()){if(key==='__files__'){node[key].sort().forEach(f=>{html+=`<div class="file"><span style="padding-left:${pad}px">📄 ${escHtml(f)}</span></div>`;});}else{html+=`<div class="folder"><span style="padding-left:${pad}px">📂 ${escHtml(key)}</span></div>`;walk(node[key],depth+1);}}}
   walk(tree,0);return html||'<em style="color:#aaa">Nothing to move.</em>';
 }
 
@@ -1237,7 +1328,7 @@ function vRender(){
     const warnCount=Object.values(r.issues).filter(v=>issueWarn(v)).length;
     const tag=r.widen?(Object.keys(r.issues).length?'widen err':'widen'):isErr?`${errCount} err`:isWarn?`${warnCount} warn`:'ok';
     const sel=vSelected===idx?' sel':'';const fi=r.type==='video'?'🎬':'🖼';
-    return`<div class="file-row ${cls}${sel}" onclick="vSelect(${idx})"><span class="fi">${ic}</span><span style="font-size:10px;flex-shrink:0;width:16px">${fi}</span><span class="fn" title="${r.name}">${r.name}</span><span class="fc ${fcls}">${tag}</span></div>`;
+    return`<div class="file-row ${cls}${sel}" onclick="vSelect(${idx})"><span class="fi">${ic}</span><span style="font-size:10px;flex-shrink:0;width:16px">${fi}</span><span class="fn" title="${escHtml(r.name)}">${escHtml(r.name)}</span><span class="fc ${fcls}">${tag}</span></div>`;
   }).join(''):'<div style="padding:20px;font-family:DM Mono,monospace;font-size:10px;color:#666;text-align:center">No files match filter</div>';
 }
 async function vSelect(idx){
@@ -1259,7 +1350,7 @@ async function vSelect(idx){
     const isW=issueWarn(iss);
     const cls=iss?(isW?'warn':'bad'):(val&&val!=='Null')?'ok':'na';
     const msgCls=isW?'warn':'';
-    return`<div class="part-row"><span class="pidx">[${i}]</span><span class="pkey">${pnames[i]||''}</span><span class="pval ${cls}">${val||'—'}</span>${iss?`<span class="pmsg ${msgCls}">← ${issueMsg(iss)}</span>`:''}</div>`;
+    return`<div class="part-row"><span class="pidx">[${i}]</span><span class="pkey">${pnames[i]||''}</span><span class="pval ${cls}">${escHtml(val||'—')}</span>${iss?`<span class="pmsg ${msgCls}">← ${escHtml(issueMsg(iss))}</span>`:''}</div>`;
   }).join('');
   const widenNote=r.widen?`<div class="widen-badge">◈ WIDEN file — internal storage asset</div>`:'';
   const errCount=Object.values(r.issues).filter(v=>!issueWarn(v)).length;
@@ -1346,7 +1437,7 @@ function rRenderList(){
       <input type="checkbox" ${chk} onclick="event.stopPropagation();rToggleOne(${idx},this.checked)">
       <span class="rfi">${ic}</span>
       <span style="font-size:10px;flex-shrink:0;width:16px">${fi}</span>
-      <span class="rfn" title="${f.name}">${f.done?f.name:f.name}</span>
+      <span class="rfn" title="${escHtml(f.name)}">${escHtml(f.name)}</span>
       <span class="rfc ${fcls}">${tag}</span>
     </div>`;
   }).join('')||'<div style="padding:20px;font-family:DM Mono,monospace;font-size:10px;color:#666;text-align:center">No files</div>';
@@ -1466,12 +1557,12 @@ function rRenderDetail(){
     const newHtml=f.pendingParts.map((p,i)=>{
       const orig=f.parts[i]||'';
       const isChanged=p!==orig;
-      return`<span class="${isChanged?'pp-changed':''}">${p||'—'}</span>${i<11?'<span style="color:#aaa">_</span>':''}`;
-    }).join('')+getExt(f.name);
+      return`<span class="${isChanged?'pp-changed':''}">${escHtml(p||'—')}</span>${i<11?'<span style="color:#aaa">_</span>':''}`;
+    }).join('')+escHtml(getExt(f.name));
     previewHtml=`
       <div class="preview-box">
         <div class="pb-label">Preview</div>
-        ${changed?`<div class="pb-old">${oldName}</div>`:''}
+        ${changed?`<div class="pb-old">${escHtml(oldName)}</div>`:''}
         <div class="pb-new">${newHtml}</div>
       </div>`;
   } else {
@@ -1485,12 +1576,12 @@ function rRenderDetail(){
     const hasErr=errIdxs.has(i);
     const displayVal=isMixed?'(mixed)':val||'—';
     const cls=isMixed?'mixed':hasErr?'bad':(val&&val!=='Null')?'ok':'na';
-    const errMsg=hasErr&&!isMixed?(sel.find(f=>f.issues[i])?.issues[i]||''):'';
+    const errMsg=hasErr&&!isMixed?issueMsg(sel.find(f=>f.issues[i])?.issues[i]||''):'';
     return`<div class="rpart-row ${hasErr?'rerr':''}" id="rpr-${i}" onclick="rStartEdit(${i})">
       <span class="rpidx">[${i}]</span>
       <span class="rpkey">${PNAMES[i]||''}</span>
-      <span class="rpval ${cls}" id="rpval-${i}">${displayVal}</span>
-      ${errMsg?`<span class="rpmsg">← ${errMsg}</span>`:''}
+      <span class="rpval ${cls}" id="rpval-${i}">${escHtml(displayVal)}</span>
+      ${errMsg?`<span class="rpmsg">← ${escHtml(errMsg)}</span>`:''}
     </div>`;
   }).join('');
 
@@ -1522,7 +1613,7 @@ function rStartEdit(i){
   if(!valSpan) return;
   const placeholder=allSame?'':merged[0]||'(mixed)';
   valSpan.outerHTML=`<input class="rpart-input" id="rpart-input-${i}" 
-    value="${currentVal}" placeholder="${placeholder}"
+    value="${escHtml(currentVal)}" placeholder="${escHtml(placeholder)}"
     onblur="rCommitEdit(${i})"
     onkeydown="rInputKey(event,${i})">`;
   const inp=document.getElementById(`rpart-input-${i}`);
@@ -1642,6 +1733,9 @@ function rLog(msg){
 // ══════════════════════════════════════════════════
 //  TAB 4 — FOLDER STRUCTURE QA
 // ══════════════════════════════════════════════════
+// 정답 경로는 Organizer / Updater와 같은 함수로 계산. File Name QA 규칙(validateStandard)은 안 씀 —
+// 버전 이름 같은 사소한 이름 문제 때문에 제자리에 있는 파일이 "unexpected"로 뜨던 것 방지.
+let sUnchecked=new Set(),sFiles=[],sRootName='',sDet=null,sIgnored=0,sMode={banner:'Middle',video:'Middle'};
 async function sSelectFolder(){
   if(!window.showDirectoryPicker){alert('Chrome/Edge required');return;}
   let root;try{root=await window.showDirectoryPicker({mode:'read'});}catch{return;}
@@ -1649,32 +1743,53 @@ async function sSelectFolder(){
   document.getElementById('s-app').style.display='flex';
   document.getElementById('s-rootname').textContent=root.name;
   document.getElementById('s-expected').innerHTML='<div style="padding:16px;font-family:DM Mono,monospace;font-size:10px;color:#666">Scanning…</div>';
-  document.getElementById('s-actual').innerHTML='';
-  const files=await collectFiles(root);
-  const dgenSizes={};
-  files.filter(f=>f.type==='banner'&&!isWiden(f.relPath)).forEach(f=>{
-    const p=parseParts12(f.name);const ch=p[6],sz=p[7];
-    if(DGEN_SIZE_CH.has(ch)){if(!dgenSizes[ch])dgenSizes[ch]=new Set();dgenSizes[ch].add(sz);}
+  ['s-actual','s-notes','s-stats'].forEach(id=>{document.getElementById(id).innerHTML='';});
+  const found=await collectFiles(root);
+  sFiles=found.filter(f=>!inIgnored(f));sIgnored=found.length-sFiles.length;sRootName=root.name;
+  sDet=detectLayout(sFiles,root.name);
+  ['banner','video'].forEach(t=>{
+    sMode[t]=sDet.mode[t];
+    document.getElementById(`s-mode-${t}`).value=sMode[t];
+    showDetect(document.getElementById(`s-detect-${t}`),sDet.hits[t],sDet.tally[t]);
   });
-  const expTree={};
-  files.filter(f=>!isWiden(f.relPath)).forEach(f=>{
-    const parts=parseParts12(f.name);const issues=validateStandard(parts,f.type);
-    if(Object.keys(issues).length>0)return;
-    const ep=buildExpected(parts,f.type,dgenSizes);if(!expTree[ep])expTree[ep]=[];expTree[ep].push(f.name);
-  });
-  const actTree={},widenFiles=[];
-  files.forEach(f=>{
+  sRender();
+}
+function sSetMode(type,v){sMode[type]=v;if(sDet)sRender();}
+
+function sRender(){
+  const notes=[],note=(title,body)=>notes.push(`<div class="u-note" style="margin:10px 0"><strong>⚠️ ${title}</strong>${body}</div>`);
+  if(sDet.wrong==='inside'){
+    note(`Wrong folder: "${escHtml(sRootName)}" is inside Statics or Animation`,'Click Change / Rescan and choose the folder that contains Statics and/or Animation, e.g. Production.');
+    document.getElementById('s-notes').innerHTML=notes.join('');
+    ['s-stats','s-expected','s-actual'].forEach(id=>{document.getElementById(id).innerHTML='';});
+    return;
+  }
+  const dgen=dgenCounts(sFiles.map(f=>f.name));
+  // Mac/Windows는 폴더 대소문자를 구분하지 않으므로, 이미 있는 폴더의 표기를 따라감 (ACQ = Acq)
+  const casing=new Map();
+  sFiles.forEach(f=>{let p='';(f.relPath?f.relPath.split('/'):[]).forEach(x=>{p=p?`${p}/${x}`:x;if(!casing.has(samePathKey(p)))casing.set(samePathKey(p),p);});});
+  const canon=path=>path.split('/').reduce((p,x)=>{const n=p?`${p}/${x}`:x;return casing.get(samePathKey(n))||n;},'');
+  sUnchecked=new Set();
+  const expTree={},actTree={},widenFiles=[],unread=[];let good=0,wrong=0;
+  const put=(tree,path,name)=>{if(!tree[path])tree[path]=[];if(!tree[path].includes(name))tree[path].push(name);};
+  sFiles.forEach(f=>{
     if(isWiden(f.relPath)){widenFiles.push(f);return;}
-    if(!actTree[f.relPath])actTree[f.relPath]=[];actTree[f.relPath].push(f.name);
+    put(actTree,f.relPath,f.name);
+    const p=parseParts9(f.name);
+    if(!p||videoNeedsVersion(p,f.type)){sUnchecked.add(f.name);unread.push({f,why:p?'version missing (required for video)':'name could not be read'});put(expTree,f.relPath,f.name);return;} // 판단 불가 → 현재 위치 그대로 두고 따로 표시
+    const path=f.type==='video'?buildVideoPathMode(p,sMode.video):buildBannerPathMode(p,dgen,sMode.banner);
+    const ep=canon(sDet.base?`${sDet.base}/${path}`:path);
+    put(expTree,ep,f.name);
+    if(ep===f.relPath)good++;else wrong++;
   });
-  const expFolders=new Set(Object.keys(expTree)),actFolders=new Set(Object.keys(actTree)),allFolders=new Set([...expFolders,...actFolders]);
-  let matched=0,missing=0,extra=0;
-  allFolders.forEach(fp=>{if(expFolders.has(fp)&&actFolders.has(fp))matched++;else if(expFolders.has(fp))missing++;else extra++;});
   document.getElementById('s-stats').innerHTML=
-    `<span class="spill ok">✓ ${matched}</span>`+
-    `<span class="spill bad">missing ${missing}</span>`+
-    `<span class="spill info">extra ${extra}</span>`+
-    (widenFiles.length?`<span class="spill widen">◈ WIDEN ${widenFiles.length} excluded</span>`:'');
+    `<span class="spill ok">✓ ${good} in place</span>`+
+    `<span class="spill ${wrong?'bad':'info'}">${wrong} in the wrong folder</span>`+
+    (unread.length?`<span class="spill warn">${unread.length} not checked</span>`:'')+
+    (widenFiles.length?`<span class="spill info">◈ WIDEN ${widenFiles.length} excluded</span>`:'')+
+    (sIgnored?`<span class="spill info">${sIgnored} in _OLD / Archive ignored</span>`:'');
+  if(unread.length)note(`${unread.length} file(s) could not be checked:`,unread.map(u=>`<div>${escHtml(u.f.name)} — ${u.why}</div>`).join(''));
+  document.getElementById('s-notes').innerHTML=notes.join('');
   document.getElementById('s-expected').innerHTML=renderSide(expTree,actTree,'expected',[]);
   document.getElementById('s-actual').innerHTML=renderSide(actTree,expTree,'actual',widenFiles);
 }
@@ -1684,35 +1799,35 @@ function renderSide(primaryTree,otherTree,mode,widenFiles){
   function walk(fp,depth){
     const prefix=fp?fp+'/':'';const directChildren=new Set();
     Object.keys(primaryTree).forEach(k=>{if(k.startsWith(prefix)){const seg=k.slice(prefix.length).split('/')[0];if(seg)directChildren.add(seg);}});
-    directChildren.forEach(child=>{
+    [...directChildren].sort().forEach(child=>{
       const childPath=fp?`${fp}/${child}`:child;if(visited.has(childPath))return;visited.add(childPath);
       const otherHas=Object.keys(otherTree).some(k=>k===childPath||k.startsWith(childPath+'/'));
       let fcls,dot;
       if(otherHas){fcls='tfolder';dot='dot-ok';}
       else if(mode==='expected'){fcls='tfolder-miss';dot='dot-bad';}
       else{fcls='tfolder-extra';dot='dot-warn';}
-      rows.push(`<div class="tnode ${fcls}" style="padding-left:${depth*14+8}px"><span class="diff-dot ${dot}"></span><span class="ti">📁</span><span class="tl">${child}</span></div>`);
+      rows.push(`<div class="tnode ${fcls}" style="padding-left:${depth*14+8}px"><span class="diff-dot ${dot}"></span><span class="ti">📁</span><span class="tl">${escHtml(child)}</span></div>`);
       walk(childPath,depth+1);
       const filesHere=(primaryTree[childPath]||[]).slice().sort();const otherFiles=otherTree[childPath]||[];
       filesHere.forEach(fn=>{
         const inOther=otherFiles.includes(fn);
-        const fcls2=inOther?'tfile-ok':(mode==='expected'?'tfile-miss':'tfile-extra');
-        const dot2=inOther?'dot-ok':(mode==='expected'?'dot-bad':'dot-warn');
+        const fcls2=sUnchecked.has(fn)?'twiden':inOther?'tfile-ok':(mode==='expected'?'tfile-miss':'tfile-extra');
+        const dot2=sUnchecked.has(fn)?'dot-muted':inOther?'dot-ok':(mode==='expected'?'dot-bad':'dot-warn');
         const fi=fileType(fn)==='video'?'🎬':'🖼';
-        rows.push(`<div class="tnode ${fcls2}" style="padding-left:${(depth+1)*14+8}px"><span class="diff-dot ${dot2}"></span><span class="ti">${fi}</span><span class="tl" title="${fn}">${fn}</span></div>`);
+        rows.push(`<div class="tnode ${fcls2}" style="padding-left:${(depth+1)*14+8}px"><span class="diff-dot ${dot2}"></span><span class="ti">${fi}</span><span class="tl" title="${escHtml(fn)}">${escHtml(fn)}</span></div>`);
       });
     });
   }
   (primaryTree['']||[]).sort().forEach(fn=>{
     const inOther=(otherTree['']||[]).includes(fn);
-    const fcls=inOther?'tfile-ok':(mode==='expected'?'tfile-miss':'tfile-extra');
-    const dot=inOther?'dot-ok':(mode==='expected'?'dot-bad':'dot-warn');
-    rows.push(`<div class="tnode ${fcls}" style="padding-left:8px"><span class="diff-dot ${dot}"></span><span class="ti">${fileType(fn)==='video'?'🎬':'🖼'}</span><span class="tl">${fn}</span></div>`);
+    const fcls=sUnchecked.has(fn)?'twiden':inOther?'tfile-ok':(mode==='expected'?'tfile-miss':'tfile-extra');
+    const dot=sUnchecked.has(fn)?'dot-muted':inOther?'dot-ok':(mode==='expected'?'dot-bad':'dot-warn');
+    rows.push(`<div class="tnode ${fcls}" style="padding-left:8px"><span class="diff-dot ${dot}"></span><span class="ti">${fileType(fn)==='video'?'🎬':'🖼'}</span><span class="tl">${escHtml(fn)}</span></div>`);
   });
   walk('',0);
   if(mode==='actual'&&widenFiles.length){
     rows.push(`<div class="tnode tfolder" style="padding-left:8px;margin-top:6px"><span class="diff-dot dot-muted"></span><span class="ti">📁</span><span class="tl">WIDEN <span style="color:var(--muted);font-size:8px">(excluded from check)</span></span></div>`);
-    widenFiles.forEach(f=>{const fi=fileType(f.name)==='video'?'🎬':'🖼';rows.push(`<div class="tnode twiden" style="padding-left:22px"><span class="diff-dot dot-muted"></span><span class="ti">${fi}</span><span class="tl" title="${f.name}">${f.name}</span></div>`);});
+    widenFiles.forEach(f=>{const fi=fileType(f.name)==='video'?'🎬':'🖼';rows.push(`<div class="tnode twiden" style="padding-left:22px"><span class="diff-dot dot-muted"></span><span class="ti">${fi}</span><span class="tl" title="${escHtml(f.name)}">${escHtml(f.name)}</span></div>`);});
   }
   return rows.length?rows.join(''):'<div style="padding:20px;font-family:DM Mono,monospace;font-size:10px;color:#666;text-align:center">No files</div>';
 }
