@@ -759,7 +759,7 @@ function buildBannerPathMode(p,dgen,mode){
   return s.join('/');
 }
 
-// Video: same SubConcept positions, but the Version folder is required and sits before Length.
+// Video: same SubConcept positions, but the Version part is required and its folder sits before Length ("Null" = no folder).
 // e.g. Last: Animation/Acq/Channel/Region/EN/SubConcept/Version/15s
 function buildVideoPathMode(p,mode,withVersion=true){
   if(p.isWiden)return buildVideoPath(p);
@@ -769,7 +769,7 @@ function buildVideoPathMode(p,mode,withVersion=true){
   if(mode==='Middle'&&p.subConcept)s.push(p.subConcept);
   if(p.region)s.push(p.region);if(p.lang)s.push(p.lang);
   if(mode==='Last'&&p.subConcept)s.push(p.subConcept);
-  if(withVersion&&p.version)s.push(p.version);
+  if(withVersion&&seg(p.version))s.push(p.version); // "Null" = Version 폴더 없음
   if(p.slot8)s.push(p.slot8);
   return s.join('/');
 }
